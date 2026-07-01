@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Levantamento — Consultoria Organizacional</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Calibri,Arial,sans-serif;background:#F1F5F9;color:#1E293B;font-size:14px}
+:root{
+  --dark:#0A2540;--teal:#0D9488;--teal-lt:#CCFBF1;
+  --amber:#D97706;--amber-lt:#FEF3C7;
+  --red:#DC2626;--red-lt:#FEE2E2;
+  --green:#059669;--green-lt:#D1FAE5;
+  --gray:#64748B;--gray-lt:#F8FAFC;--gray-mid:#E2E8F0;
+  --white:#fff;--border:#CBD5E1;
+}
+
+.app-header{background:var(--dark);color:#fff}
+.header-top{display:flex;align-items:center;padding:16px 24px;gap:16px}
+.header-logo{width:48px;height:48px;background:#0D9488;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex-shrink:0}
+.header-title h1{font-size:22px;font-weight:700;letter-spacing:-0.3px}
+.header-title p{font-size:12px;color:#94A3B8;margin-top:2px}
+.header-chips{display:flex;gap:8px;padding:0 24px 16px;flex-wrap:wrap}
+.chip{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600}
+.chip-teal{background:#0D9488;color:#fff}
+.chip-amber{background:#D97706;color:#fff}
+.chip-dark{background:#1E3A5F;color:#fff}
+
+.id-section{background:#fff;border-bottom:3px solid #0D9488;padding:20px 24px}
+.id-title{font-size:14px;font-weight:700;color:var(--dark);margin-bottom:14px}
+.id-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.id-field{display:flex;flex-direction:column;gap:4px}
+.id-field label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.5px}
+.id-field input,.id-field select{border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit;color:var(--dark);background:#fff;transition:border-color .15s}
+.id-field input:focus,.id-field select:focus{outline:none;border-color:#0D9488}
+.id-field input.error{border-color:var(--red);background:var(--red-lt)}
+
+.score-bar{position:sticky;top:0;z-index:100;background:var(--dark);border-bottom:3px solid #0D9488;padding:10px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.score-main{display:flex;align-items:baseline;gap:6px}
+.score-num{font-size:28px;font-weight:800;color:#5DCAA5;line-height:1}
+.score-denom{font-size:13px;color:#94A3B8}
+.score-pct{font-size:16px;font-weight:700;color:#CBD5E1}
+.score-level{padding:5px 14px;border-radius:8px;font-size:13px;font-weight:700;background:#1E3A5F;color:#fff;transition:all .3s;max-width:320px;text-align:center}
+.progress-wrap{flex:1;min-width:120px}
+.progress-bg{height:7px;background:#1E3A5F;border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;background:#0D9488;border-radius:4px;transition:width .4s}
+.score-counts{display:flex;gap:8px;font-size:11px}
+.cnt{padding:3px 10px;border-radius:12px;font-weight:600}
+.cnt-s{background:var(--green-lt);color:var(--green)}
+.cnt-p{background:var(--amber-lt);color:var(--amber)}
+.cnt-n{background:var(--red-lt);color:var(--red)}
+
+/* Indicador de progresso de resposta (separado da pontuação) */
+.resp-indicator{font-size:11px;color:#94A3B8;white-space:nowrap}
+
+.main{max-width:1400px;margin:0 auto;padding:20px 16px 40px}
+
+.block{background:#fff;border-radius:12px;border:1px solid var(--border);margin-bottom:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.block-header{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;cursor:pointer;user-select:none}
+.block-header-left{display:flex;align-items:center;gap:10px}
+.block-badge{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;background:rgba(255,255,255,.22)}
+.block-name{font-size:15px;font-weight:700;color:#fff}
+.block-right{display:flex;align-items:center;gap:12px}
+.block-score{font-size:12px;color:rgba(255,255,255,.85);background:rgba(255,255,255,.15);padding:3px 10px;border-radius:6px;min-width:80px;text-align:center}
+.block-chevron{color:rgba(255,255,255,.8);font-size:18px;transition:transform .2s}
+.block-chevron.open{transform:rotate(180deg)}
+.block-body{display:none}
+.block-body.open{display:block}
+
+.q-table{width:100%;border-collapse:collapse}
+.q-table th{background:#1E3A5F;color:#fff;font-size:11px;font-weight:600;padding:8px 10px;text-align:center;position:sticky;top:57px;z-index:10}
+.q-table th.q-col-text{text-align:left}
+.q-table tr.q-row:nth-child(even){background:#F8FAFC}
+.q-table tr.q-row:hover{background:#EFF6FF}
+.q-table td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+.q-num{font-size:11px;font-weight:700;color:var(--gray);text-align:center;width:48px;white-space:nowrap;padding-top:13px}
+.q-text{font-size:13px;line-height:1.5;min-width:260px}
+.q-label{font-weight:600;color:var(--dark);margin-bottom:4px;display:block}
+.q-hint{font-size:11px;color:var(--gray);margin-top:3px;font-style:italic}
+.q-type-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:8px;margin-left:6px;vertical-align:middle;background:#E2E8F0;color:#64748B}
+.q-type-tag.tag-qual{background:#EDE9FE;color:#6D28D9}
+
+.q-answer{min-width:160px;padding-top:4px}
+
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+.opt-btn{padding:5px 14px;border-radius:20px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:var(--gray);transition:all .15s;font-family:inherit}
+.opt-btn:hover{background:#F8FAFC}
+.opt-btn.sel-sim{background:var(--green-lt);border-color:var(--green);color:#065F46}
+.opt-btn.sel-nao{background:var(--red-lt);border-color:var(--red);color:#7F1D1D}
+.opt-btn.sel-parc{background:var(--amber-lt);border-color:var(--amber);color:#78350F}
+.opt-btn.sel-s{background:var(--green-lt);border-color:var(--green);color:#065F46}
+
+.scale-row{display:flex;gap:5px;align-items:center}
+.scale-btn{width:36px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;font-family:inherit;color:var(--gray)}
+.scale-btn:hover{background:#F1F5F9}
+.scale-btn.sel-1{background:#FEE2E2;border-color:#DC2626;color:#991B1B}
+.scale-btn.sel-2{background:#FFEDD5;border-color:#EA580C;color:#9A3412}
+.scale-btn.sel-3{background:#FEF3C7;border-color:#D97706;color:#92400E}
+.scale-btn.sel-4{background:#D1FAE5;border-color:#059669;color:#065F46}
+.scale-btn.sel-5{background:#A7F3D0;border-color:#059669;color:#064E3B}
+.scale-label{font-size:10px;color:var(--gray);margin-left:6px}
+
+.text-area{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;color:var(--dark);background:#F8FAFC;resize:vertical;min-height:60px}
+.text-area:focus{outline:none;border-color:#0D9488;background:#fff}
+
+.q-select{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;color:var(--dark);background:#fff}
+.q-select:focus{outline:none;border-color:#0D9488}
+
+.obs-row{margin-top:6px}
+.obs-input{width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:11px;font-family:inherit;color:var(--dark);background:transparent}
+.obs-input:focus{outline:none;border-color:#0D9488}
+
+.result-section{background:#fff;border-radius:12px;border:1px solid var(--border);padding:24px;margin-top:24px}
+.result-title{font-size:17px;font-weight:700;color:var(--dark);margin-bottom:6px}
+.result-subtitle{font-size:12px;color:var(--gray);margin-bottom:18px;line-height:1.5}
+.result-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:20px}
+.result-card{border-radius:10px;padding:14px 12px;text-align:center;border:2px solid transparent;transition:all .3s}
+.result-card .cl{font-size:13px;font-weight:700;margin-bottom:4px}
+.result-card .cr{font-size:11px;color:var(--gray)}
+.result-card.active{transform:scale(1.04);box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.card-inicial{background:#FFF5F5}.card-inicial .cl{color:#991B1B}.card-inicial.active{border-color:#DC2626}
+.card-basico{background:#FFFBEB}.card-basico .cl{color:#92400E}.card-basico.active{border-color:#D97706}
+.card-estruturado{background:#EFF6FF}.card-estruturado .cl{color:#1E40AF}.card-estruturado.active{border-color:#3B82F6}
+.card-maduro{background:#F0FDF4}.card-maduro .cl{color:#166534}.card-maduro.active{border-color:#22C55E}
+.card-referencia{background:var(--green-lt)}.card-referencia .cl{color:#14532D}.card-referencia.active{border-color:var(--green)}
+
+/* Barra de pontuação por bloco */
+.block-score-detail{padding:8px 18px;background:#F8FAFC;border-top:1px solid var(--border);display:none;font-size:11px;color:var(--gray)}
+.block-score-detail.open{display:flex;align-items:center;gap:10px}
+.mini-bar-bg{flex:1;height:5px;background:#E2E8F0;border-radius:3px;overflow:hidden}
+.mini-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:20px;border-top:1px solid var(--border)}
+.btn-action{padding:9px 18px;border-radius:8px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;transition:all .15s;font-family:inherit}
+.btn-action:hover{background:#F8FAFC;border-color:#0D9488}
+.btn-send{background:#0D9488;color:#fff;border-color:#0D9488;font-size:14px;padding:12px 28px}
+.btn-send:hover{background:#0B7A70}
+.btn-print{background:var(--dark);color:#fff;border-color:var(--dark)}
+.btn-reset{background:var(--red-lt);color:var(--red);border-color:var(--red)}
+.btn-reset:hover{background:var(--red);color:#fff}
+
+.modal-bg{position:fixed;inset:0;background:rgba(10,37,64,.55);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:32px;max-width:480px;width:100%;text-align:center}
+.modal h2{font-size:20px;font-weight:700;color:var(--dark);margin-bottom:8px}
+.modal p{font-size:14px;color:var(--gray);line-height:1.6;margin-bottom:20px}
+.modal-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.modal .btn-ok{background:#0D9488;color:#fff;border:none;padding:10px 28px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.modal .btn-cancel{background:#fff;color:var(--gray);border:1.5px solid var(--border);padding:10px 20px;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+
+@media print{
+  .score-bar,.id-section,.actions,.modal-bg,.header-chips{display:none!important}
+  .q-table th{position:static}
+  .block-body{display:block!important}
+  body{background:#fff}
+  .block{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-top">
+    <div class="header-logo">🏛</div>
+    <div class="header-title">
+      <h1>Levantamento — Consultoria Organizacional</h1>
+      <p>Diagnóstico completo para estruturação da serventia</p>
+    </div>
+  </div>
+  <div class="header-chips">
+    <span class="chip chip-teal">Escala 1–5: avalie o nível atual</span>
+    <span class="chip chip-amber">Sim / Parcial / Não: itens objetivos</span>
+    <span class="chip chip-dark">Texto livre: contexto e detalhes</span>
+  </div>
+</div>
+
+<div class="id-section">
+  <div class="id-title">👤 Identificação da Serventia</div>
+  <div class="id-grid">
+    <div class="id-field">
+      <label>Nome do Titular / Responsável *</label>
+      <input type="text" id="f-nome" placeholder="Ex.: João da Silva"/>
+    </div>
+    <div class="id-field">
+      <label>Nome da Serventia *</label>
+      <input type="text" id="f-cartorio" placeholder="Ex.: 1º Tabelionato de Notas de..."/>
+    </div>
+    <div class="id-field">
+      <label>Especialidade</label>
+      <select id="f-especialidade">
+        <option value="">Selecione...</option>
+        <option>Tabelionato de Notas</option>
+        <option>Registro Civil das Pessoas Naturais</option>
+        <option>Registro de Imóveis</option>
+        <option>Registro de Títulos e Documentos</option>
+        <option>Tabelionato de Protesto</option>
+        <option>Notas e RCPN (misto)</option>
+        <option>Outro</option>
+      </select>
+    </div>
+    <div class="id-field">
+      <label>Telefone / WhatsApp *</label>
+      <input type="tel" id="f-telefone" placeholder="(00) 90000-0000"/>
+    </div>
+    <div class="id-field">
+      <label>E-mail de contato *</label>
+      <input type="email" id="f-email" placeholder="contato@cartorio.com.br"/>
+    </div>
+    <div class="id-field">
+      <label>Nº de colaboradores (CLT)</label>
+      <input type="text" id="f-colab" placeholder="Ex.: 8"/>
+    </div>
+  </div>
+</div>
+
+<div class="score-bar">
+  <div class="score-main">
+    <span class="score-num" id="scorePts">0</span>
+    <span class="score-denom" id="scoreMax">/ 0 pts</span>
+    <span class="score-pct" id="scorePct">—</span>
+  </div>
+  <div class="score-level" id="levelBadge">— preencha o levantamento —</div>
+  <div class="progress-wrap">
+    <div class="progress-bg"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+  <div class="score-counts">
+    <span class="cnt cnt-s" id="cntS">Alto: 0</span>
+    <span class="cnt cnt-p" id="cntM">Médio: 0</span>
+    <span class="cnt cnt-n" id="cntB">Baixo: 0</span>
+  </div>
+  <span class="resp-indicator" id="respIndicator">0 / 0 respondidos</span>
+</div>
+
+<div class="main" id="main"></div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div style="font-size:48px;margin-bottom:12px">📧</div>
+    <h2>Enviar levantamento por e-mail?</h2>
+    <p>O cliente de e-mail será aberto com o diagnóstico completo endereçado para <strong>laila.beatriz@txai.com.br</strong>.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-ok" onclick="doSend()">✉️ Abrir e-mail</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEST = 'laila.beatriz@txai.com.br';
+
+/*
+  LÓGICA DE PONTUAÇÃO
+  ─────────────────────────────────────────────────────────────
+  Perguntas PONTUÁVEIS (entram no cálculo de maturidade):
+    · scale 1–5 → pontuação = (valor – 1) / 4   (ex: 1→0, 3→0,5, 5→1)
+    · snp       → Sim = 1,0 · Parcial = 0,5 · Não = 0,0
+    · sn        → Sim = 1,0 · Não = 0,0
+
+  Perguntas QUALITATIVAS (NÃO entram no cálculo de maturidade):
+    · text  → não pontuável (campo narrativo)
+    · multi → não pontuável (diagnóstico de perfil)
+
+  O nível (Inicial / Básico / Estruturado / Maduro / Referência)
+  é determinado pelo percentual de PONTOS OBTIDOS sobre PONTOS POSSÍVEIS
+  nas questões pontuáveis já respondidas.
+  ─────────────────────────────────────────────────────────────
+*/
+
+const BLOCKS = [
+  {
+    id:'A', name:'Momento Atual da Serventia', color:'#0D9488',
+    qs:[
+      {n:'A1', type:'text',  label:'Qual é o principal desafio que a serventia enfrenta hoje?', hint:'Descreva com suas palavras o maior problema ou gargalo percebido no dia a dia.'},
+      {n:'A2', type:'scale', label:'Como você avalia o nível geral de organização da serventia atualmente?', hint:'1 = muito desorganizada · 5 = muito bem organizada'},
+      {n:'A3', type:'snp',   label:'A serventia possui planejamento estratégico documentado e em uso ativo?', hint:''},
+      {n:'A4', type:'multi', label:'Quais são as principais fontes de receita da serventia?', opts:['Escrituras e procurações','Reconhecimento de firma','Autenticações','Certidões','Registros de nascimento/óbito/casamento','Inventários e divórcios','Outros atos notariais'], hint:'Selecione todos que se aplicam'},
+      {n:'A5', type:'scale', label:'Como está o volume de demanda atual em relação à capacidade da equipe?', hint:'1 = muito abaixo da capacidade · 5 = muito acima, equipe sobrecarregada'},
+      {n:'A6', type:'text',  label:'Houve crescimento, estagnação ou queda na demanda nos últimos 12 meses? O que você atribui a isso?', hint:''},
+      {n:'A7', type:'snp',   label:'A serventia participa de programas de qualidade (PQTA, certificações ISO, NBR 15906)?', hint:''},
+      {n:'A8', type:'text',  label:'O que motivou a busca por consultoria organizacional neste momento?', hint:''},
+    ]
+  },
+  {
+    id:'B', name:'Gestão, Direção e Tomada de Decisão', color:'#1D4ED8',
+    qs:[
+      {n:'B1', type:'scale', label:'O titular consegue dedicar tempo à gestão estratégica da serventia (além das atividades técnicas)?', hint:'1 = quase nenhum tempo · 5 = tempo suficiente e bem utilizado'},
+      {n:'B2', type:'snp',   label:'Existem reuniões periódicas de alinhamento com a equipe de coordenação ou liderança?', hint:''},
+      {n:'B3', type:'snp',   label:'As decisões do dia a dia dependem exclusivamente do titular ou há delegação para coordenadores?', hint:'Responda "Sim" se há delegação estruturada, "Não" se tudo passa pelo titular'},
+      {n:'B4', type:'text',  label:'Como são tomadas as decisões mais importantes da serventia? Há critérios definidos?', hint:'Ex.: reunião com equipe, decisão individual, baseada em indicadores...'},
+      {n:'B5', type:'scale', label:'As informações necessárias para tomar decisões (financeiras, operacionais, de pessoal) estão disponíveis e organizadas?', hint:'1 = muito difícil de acessar · 5 = totalmente organizadas e acessíveis'},
+      {n:'B6', type:'snp',   label:'Existem indicadores ou métricas monitorados regularmente pela direção?', hint:''},
+      {n:'B7', type:'text',  label:'Quais decisões o titular gostaria de delegar mas ainda não consegue? Por quê?', hint:''},
+      {n:'B8', type:'snp',   label:'A direção realiza análise crítica dos resultados da serventia ao menos uma vez ao ano?', hint:''},
+    ]
+  },
+  {
+    id:'C', name:'Processos e Rotinas Operacionais', color:'#D97706',
+    qs:[
+      {n:'C1', type:'snp',   label:'Os principais processos operacionais da serventia estão documentados (POPs, fluxogramas, check lists)?', hint:''},
+      {n:'C2', type:'scale', label:'Os colaboradores seguem os procedimentos estabelecidos de forma consistente?', hint:'1 = raramente seguem · 5 = sempre seguem'},
+      {n:'C3', type:'text',  label:'Quais processos geram mais retrabalho ou erros frequentes?', hint:'Ex.: emissão de certidões, abertura de protocolo, digitalização...'},
+      {n:'C4', type:'snp',   label:'Existe controle do prazo de execução de cada tipo de serviço?', hint:''},
+      {n:'C5', type:'scale', label:'Como você avalia o nível de padronização das atividades entre os colaboradores?', hint:'1 = cada um faz à sua maneira · 5 = todos seguem o mesmo padrão'},
+      {n:'C6', type:'snp',   label:'Os processos são revisados periodicamente para identificar melhorias?', hint:''},
+      {n:'C7', type:'text',  label:'Existe algum processo crítico que depende exclusivamente de uma pessoa? Qual?', hint:'Identifique gargalos humanos — quando uma pessoa está ausente, o processo para.'},
+      {n:'C8', type:'snp',   label:'O sistema de gestão utilizado (software) atende bem às necessidades operacionais da serventia?', hint:''},
+      {n:'C9', type:'text',  label:'Qual etapa do processo operacional você considera mais urgente de melhorar?', hint:''},
+    ]
+  },
+  {
+    id:'D', name:'Atendimento ao Público e Fluxo de Demandas', color:'#9D174D',
+    qs:[
+      {n:'D1', type:'scale', label:'Como você avalia a qualidade do atendimento prestado ao usuário?', hint:'1 = muito ruim · 5 = excelente'},
+      {n:'D2', type:'snp',   label:'Existe procedimento padronizado para o atendimento presencial, telefônico e digital?', hint:''},
+      {n:'D3', type:'snp',   label:'O tempo de espera no atendimento é monitorado e há meta definida?', hint:''},
+      {n:'D4', type:'text',  label:'Quais são as reclamações mais frequentes dos usuários?', hint:'Ex.: demora no atendimento, falta de informação, erros em documentos...'},
+      {n:'D5', type:'scale', label:'Como está o fluxo de distribuição interna dos serviços após o protocolo?', hint:'1 = muito desorganizado, gera confusão · 5 = bem distribuído e rastreável'},
+      {n:'D6', type:'snp',   label:'O cartório possui canal de avaliação de satisfação dos usuários (pesquisa, formulário, QR code)?', hint:''},
+      {n:'D7', type:'snp',   label:'As reclamações recebidas são registradas, tratadas e respondidas dentro do prazo?', hint:''},
+      {n:'D8', type:'text',  label:'Como o cartório lida com picos de demanda (ex.: datas de maior movimento)?', hint:''},
+    ]
+  },
+  {
+    id:'E', name:'Conferência, Controle e Qualidade', color:'#065F46',
+    qs:[
+      {n:'E1', type:'snp',   label:'Existe etapa formal de conferência antes da entrega de documentos ao usuário?', hint:''},
+      {n:'E2', type:'scale', label:'Como você avalia o controle de erros e retrabalho interno?', hint:'1 = muitos erros sem controle · 5 = erros raros e sempre identificados/corrigidos'},
+      {n:'E3', type:'snp',   label:'Há registro e análise das não conformidades (erros, devoluções, exigências evitáveis)?', hint:''},
+      {n:'E4', type:'text',  label:'Qual é o tipo de erro mais comum na serventia? Com que frequência ocorre?', hint:'Ex.: erro em certidão, prazo não cumprido, documento entregue errado...'},
+      {n:'E5', type:'snp',   label:'Existe checklist de verificação para os atos mais críticos (ex.: escrituras, registros, intimações)?', hint:''},
+      {n:'E6', type:'scale', label:'Os prazos legais de execução dos serviços são cumpridos de forma consistente?', hint:'1 = raramente cumpridos · 5 = sempre cumpridos'},
+      {n:'E7', type:'snp',   label:'O titular ou coordenador realiza auditorias internas ou verificações por amostragem nos atos praticados?', hint:''},
+      {n:'E8', type:'text',  label:'O que poderia ser feito para reduzir erros e retrabalho na serventia?', hint:''},
+    ]
+  },
+  {
+    id:'F', name:'Pessoas, Liderança e Organização da Equipe', color:'#7C3AED',
+    qs:[
+      {n:'F1', type:'scale', label:'Como você avalia o nível geral de competência técnica da equipe?', hint:'1 = muita necessidade de capacitação · 5 = equipe altamente capacitada'},
+      {n:'F2', type:'snp',   label:'Existem descrições de cargo e funções formalizadas para cada colaborador?', hint:''},
+      {n:'F3', type:'snp',   label:'A serventia possui um organograma atualizado e comunicado à equipe?', hint:''},
+      {n:'F4', type:'text',  label:'Como está o clima organizacional da equipe? Há conflitos, desmotivação ou alta rotatividade?', hint:''},
+      {n:'F5', type:'snp',   label:'Existe programa de capacitação ou plano de treinamento anual para os colaboradores?', hint:''},
+      {n:'F6', type:'scale', label:'Como é a comunicação interna entre os setores e com a liderança?', hint:'1 = muito ruim, muita desinformação · 5 = muito boa, todos alinhados'},
+      {n:'F7', type:'snp',   label:'Os colaboradores recebem feedback periódico sobre seu desempenho?', hint:''},
+      {n:'F8', type:'text',  label:'Quais colaboradores têm potencial para assumir mais responsabilidade ou liderança?', hint:'Descreva perfis, sem necessidade de nomear.'},
+      {n:'F9', type:'snp',   label:'Há colaboradores cuja saída representaria um risco significativo para a operação?', hint:'Gargalo humano — concentração de conhecimento em uma só pessoa.'},
+    ]
+  },
+  {
+    id:'G', name:'Tempo, Foco e Atuação da Liderança', color:'#0369A1',
+    qs:[
+      {n:'G1', type:'scale', label:'Quanto do tempo do titular é dedicado a atividades operacionais (resolver problemas do dia a dia)?', hint:'1 = quase todo o tempo é operacional · 5 = a maior parte do tempo é estratégica'},
+      {n:'G2', type:'text',  label:'Quais tarefas o titular realiza hoje que poderiam ser delegadas à equipe?', hint:''},
+      {n:'G3', type:'snp',   label:'O titular consegue sair da serventia por alguns dias sem que a operação seja prejudicada?', hint:''},
+      {n:'G4', type:'scale', label:'Como você avalia sua capacidade atual de liderar e desenvolver a equipe?', hint:'1 = pouco tempo e preparo para isso · 5 = gestão de pessoas é um ponto forte'},
+      {n:'G5', type:'text',  label:'Quais são as maiores interrupções no seu dia que consomem tempo e energia de forma desnecessária?', hint:'Ex.: resolver conflitos entre colaboradores, lidar com clientes insatisfeitos, corrigir erros...'},
+      {n:'G6', type:'snp',   label:'Existe alguém na equipe que atua como substituto ou gestor intermediário nas ausências do titular?', hint:''},
+      {n:'G7', type:'text',  label:'Se você pudesse mudar uma coisa na forma como seu tempo é usado hoje, o que seria?', hint:''},
+      {n:'G8', type:'scale', label:'Você se sente sobrecarregado com as demandas da gestão da serventia?', hint:'1 = não, bem equilibrado · 5 = muito sobrecarregado'},
+    ]
+  },
+  {
+    id:'H', name:'Riscos, Segurança e Crescimento da Serventia', color:'#B45309',
+    qs:[
+      {n:'H1', type:'snp',   label:'A serventia possui política de segurança da informação (senhas individuais, backup, controle de acesso)?', hint:''},
+      {n:'H2', type:'snp',   label:'Existe plano de continuidade para situações de emergência (ausência do titular, falha de sistema, sinistro)?', hint:''},
+      {n:'H3', type:'scale', label:'Como você avalia o nível de exposição da serventia a riscos de compliance (fiscal, trabalhista, regulatório)?', hint:'1 = baixo risco, tudo em dia · 5 = alto risco, há pendências relevantes'},
+      {n:'H4', type:'text',  label:'Quais riscos operacionais ou jurídicos você identifica como mais preocupantes para a serventia?', hint:'Ex.: processo administrativo, falta de regularidade fiscal, ausência de substituto qualificado...'},
+      {n:'H5', type:'snp',   label:'A serventia está regular com todas as obrigações legais (fiscal, trabalhista, recolhimentos ao TJ e entidades de classe)?', hint:''},
+      {n:'H6', type:'scale', label:'Como você avalia o potencial de crescimento da serventia nos próximos 2 anos?', hint:'1 = muito limitado · 5 = alto potencial de expansão'},
+      {n:'H7', type:'text',  label:'Quais oportunidades de crescimento ou diferenciação você enxerga para a serventia?', hint:'Ex.: novos serviços, digitalização, marketing, parcerias...'},
+      {n:'H8', type:'snp',   label:'Existe alguma ação estruturada de divulgação ou relacionamento com clientes e parceiros (advogados, imobiliárias, contadores)?', hint:''},
+      {n:'H9', type:'text',  label:'Quais são os resultados concretos que você espera alcançar com a consultoria organizacional?', hint:'Seja específico — prazos, metas, mudanças que gostaria de ver.'},
+    ]
+  },
+];
+
+const TOTAL_Q = BLOCKS.reduce((s,b)=>s+b.qs.length,0);
+const state = {};
+BLOCKS.forEach(b=>b.qs.forEach(q=>{state[q.n]={val:null,obs:''};}));
+const multiState = {};
+BLOCKS.forEach(b=>b.qs.filter(q=>q.type==='multi').forEach(q=>{multiState[q.n]=[];}));
+
+/* ─── PONTUAÇÃO ─────────────────────────────────────────────
+   Retorna {pts, maxPts, pct, alto, medio, baixo, respondidos, total}
+   Apenas questões pontuáveis (scale, snp, sn) compõem pts/maxPts.
+   Questões text/multi são contadas só em respondidos/total.
+   ─────────────────────────────────────────────────────────── */
+function calcScore() {
+  let pts = 0, maxPts = 0;
+  let alto = 0, medio = 0, baixo = 0;
+  let respondidos = 0, total = TOTAL_Q;
+
+  BLOCKS.forEach(b => b.qs.forEach(q => {
+    const v = state[q.n].val;
+    const isMulti = q.type === 'multi';
+    const isText = q.type === 'text';
+
+    // contar respondidos
+    if (isMulti) {
+      if (multiState[q.n] && multiState[q.n].length > 0) respondidos++;
+    } else if (v !== null && v !== '') {
+      respondidos++;
+    }
+
+    // pontuação apenas para pontuáveis
+    if (isText || isMulti) return;
+
+    if (q.type === 'scale') {
+      if (v !== null) {
+        const p = (v - 1) / 4; // 1→0, 2→0.25, 3→0.5, 4→0.75, 5→1
+        pts += p;
+        maxPts += 1;
+        if (v >= 4) alto++;
+        else if (v === 3) medio++;
+        else baixo++;
+      }
+    } else if (q.type === 'snp') {
+      if (v !== null) {
+        const p = v === 'sim' ? 1 : v === 'parc' ? 0.5 : 0;
+        pts += p;
+        maxPts += 1;
+        if (v === 'sim') alto++;
+        else if (v === 'parc') medio++;
+        else baixo++;
+      }
+    } else if (q.type === 'sn') {
+      if (v !== null) {
+        const p = v === 's1' ? 1 : 0;
+        pts += p;
+        maxPts += 1;
+        if (v === 's1') alto++;
+        else baixo++;
+      }
+    }
+  }));
+
+  const pct = maxPts > 0 ? Math.round((pts / maxPts) * 100) : null;
+  return { pts, maxPts, pct, alto, medio, baixo, respondidos, total };
+}
+
+/* ─── NÍVEL baseado em PONTUAÇÃO (não em % de respostas) ─── */
+function getLevel(pct, maxPts) {
+  if (maxPts === 0) return { label:'— responda as questões objetivas —', key:'' };
+  if (pct <= 25)  return { label:'Diagnóstico inicial — muitas lacunas identificadas', key:'inicial' };
+  if (pct <= 50)  return { label:'Estrutura básica — consolidação necessária', key:'basico' };
+  if (pct <= 70)  return { label:'Estruturado — boas bases, ajustes importantes', key:'estruturado' };
+  if (pct <= 88)  return { label:'Maduro — serventia bem organizada', key:'maduro' };
+  return { label:'Referência — gestão consolidada e exemplar', key:'referencia' };
+}
+
+function updateScore() {
+  const { pts, maxPts, pct, alto, medio, baixo, respondidos, total } = calcScore();
+
+  // Pontuação principal
+  document.getElementById('scorePts').textContent = pts.toFixed(1);
+  document.getElementById('scoreMax').textContent = '/ ' + maxPts.toFixed(0) + ' pts';
+  document.getElementById('scorePct').textContent = pct !== null ? pct + '%' : '—';
+  document.getElementById('respIndicator').textContent = respondidos + ' / ' + total + ' respondidos';
+
+  // barra de progresso = % de questões respondidas (progresso de preenchimento)
+  const progPct = Math.round(respondidos / total * 100);
+  document.getElementById('progFill').style.width = progPct + '%';
+
+  document.getElementById('cntS').textContent = 'Alto: ' + alto;
+  document.getElementById('cntM').textContent = 'Médio: ' + medio;
+  document.getElementById('cntB').textContent = 'Baixo: ' + baixo;
+
+  const { label, key } = getLevel(pct, maxPts);
+  const lvl = document.getElementById('levelBadge');
+  lvl.textContent = label;
+  lvl.style.background = key==='inicial'?'#DC2626':key==='basico'?'#D97706':key==='estruturado'?'#2563EB':key==='maduro'?'#16A34A':key==='referencia'?'#059669':'#1E3A5F';
+
+  document.querySelectorAll('.result-card').forEach(c => c.classList.remove('active'));
+  if (key) document.querySelector('.card-' + key)?.classList.add('active');
+
+  // score por bloco
+  BLOCKS.forEach(b => {
+    let bPts = 0, bMax = 0, bResp = 0;
+    b.qs.forEach(q => {
+      const v = state[q.n].val;
+      const isMulti = q.type === 'multi';
+      const isText = q.type === 'text';
+      if (isMulti) { if (multiState[q.n]&&multiState[q.n].length>0) bResp++; return; }
+      if (v !== null && v !== '') bResp++;
+      if (isText) return;
+      if (q.type === 'scale' && v !== null) { bPts += (v-1)/4; bMax += 1; }
+      else if (q.type === 'snp' && v !== null) { bPts += v==='sim'?1:v==='parc'?.5:0; bMax += 1; }
+      else if (q.type === 'sn' && v !== null) { bPts += v==='s1'?1:0; bMax += 1; }
+    });
+    const bPct = bMax > 0 ? Math.round((bPts/bMax)*100) : null;
+    const el = document.getElementById('bscore-' + b.id);
+    if (el) el.textContent = bResp + ' / ' + b.qs.length + (bPct !== null ? ' · ' + bPct + '%' : '');
+    // mini barra
+    const fill = document.getElementById('bbar-' + b.id);
+    if (fill && bPct !== null) {
+      fill.style.width = bPct + '%';
+      fill.style.background = bPct >= 71 ? '#059669' : bPct >= 51 ? '#2563EB' : bPct >= 26 ? '#D97706' : '#DC2626';
+    }
+  });
+}
+
+function setVal(n, v){ state[n].val = state[n].val===v ? null : v; updateScore(); }
+function setScale(n, v){
+  state[n].val = state[n].val===v ? null : v;
+  for(let i=1;i<=5;i++){
+    const btn=document.getElementById(`sc-${n}-${i}`);
+    if(btn){ btn.className='scale-btn'+(state[n].val===i?' sel-'+i:''); }
+  }
+  updateScore();
+}
+function setSnp(n, v){
+  state[n].val = state[n].val===v ? null : v;
+  ['sim','parc','nao'].forEach(a=>{
+    document.getElementById(`btn-${n}-${a}`)?.classList.toggle(`sel-${a}`,state[n].val===a);
+  });
+  updateScore();
+}
+function setSn(n, v){
+  state[n].val = state[n].val===v ? null : v;
+  ['s1','s2'].forEach(a=>{
+    document.getElementById(`btn-${n}-${a}`)?.classList.toggle('sel-s',state[n].val===a);
+  });
+  updateScore();
+}
+function toggleMulti(n, opt){
+  const arr=multiState[n];
+  const idx=arr.indexOf(opt);
+  if(idx>-1) arr.splice(idx,1); else arr.push(opt);
+  document.querySelectorAll(`[data-multi="${n}"]`).forEach(btn=>{
+    const o=btn.getAttribute('data-opt');
+    btn.classList.toggle('sel-s', arr.includes(o));
+  });
+  updateScore();
+}
+
+function isPontuavel(type){ return type==='scale'||type==='snp'||type==='sn'; }
+
+function renderAnswer(q){
+  if(q.type==='scale'){
+    return `<div class="scale-row">
+      ${[1,2,3,4,5].map(i=>`<button class="scale-btn" id="sc-${q.n}-${i}" onclick="setScale('${q.n}',${i})">${i}</button>`).join('')}
+      <span class="scale-label">◀ baixo · alto ▶</span>
+    </div>`;
+  }
+  if(q.type==='snp'){
+    return `<div class="btn-row">
+      <button class="opt-btn" id="btn-${q.n}-sim" onclick="setSnp('${q.n}','sim')">Sim</button>
+      <button class="opt-btn" id="btn-${q.n}-parc" onclick="setSnp('${q.n}','parc')">Parcial</button>
+      <button class="opt-btn" id="btn-${q.n}-nao" onclick="setSnp('${q.n}','nao')">Não</button>
+    </div>`;
+  }
+  if(q.type==='sn'){
+    return `<div class="btn-row">
+      <button class="opt-btn" id="btn-${q.n}-s1" onclick="setSn('${q.n}','s1')">Sim</button>
+      <button class="opt-btn" id="btn-${q.n}-s2" onclick="setSn('${q.n}','s2')">Não</button>
+    </div>`;
+  }
+  if(q.type==='text'){
+    return `<textarea class="text-area" placeholder="Descreva aqui…" rows="3" oninput="state['${q.n}'].val=this.value;updateScore()"></textarea>`;
+  }
+  if(q.type==='multi'){
+    return `<div class="btn-row">${q.opts.map(o=>`<button class="opt-btn" data-multi="${q.n}" data-opt="${o}" onclick="toggleMulti('${q.n}','${o}')">${o}</button>`).join('')}</div>`;
+  }
+  return '';
+}
+
+function buildUI(){
+  const main=document.getElementById('main');
+  BLOCKS.forEach(b=>{
+    const div=document.createElement('div');
+    div.className='block';
+    div.innerHTML=`
+      <div class="block-header" style="background:${b.color}" onclick="toggleBlock('${b.id}')">
+        <div class="block-header-left">
+          <div class="block-badge">${b.id}</div>
+          <span class="block-name">${b.name}</span>
+        </div>
+        <div class="block-right">
+          <span class="block-score" id="bscore-${b.id}">0 / ${b.qs.length}</span>
+          <span class="block-chevron" id="chev-${b.id}">▾</span>
+        </div>
+      </div>
+      <div class="block-score-detail" id="bdetail-${b.id}">
+        <span style="white-space:nowrap;color:#64748B;font-size:11px">Pontuação do bloco:</span>
+        <div class="mini-bar-bg"><div class="mini-bar-fill" id="bbar-${b.id}" style="width:0%"></div></div>
+      </div>
+      <div class="block-body" id="bbody-${b.id}">
+        <table class="q-table">
+          <colgroup><col style="width:52px"><col style="min-width:300px"><col style="width:340px"><col style="width:200px"></colgroup>
+          <thead><tr>
+            <th>Nº</th>
+            <th class="q-col-text">Pergunta</th>
+            <th class="q-col-text">Resposta</th>
+            <th class="q-col-text">Observações adicionais</th>
+          </tr></thead>
+          <tbody>${b.qs.map(q=>`
+          <tr class="q-row">
+            <td class="q-num">${q.n}</td>
+            <td class="q-text">
+              <span class="q-label">${q.label}${!isPontuavel(q.type)?'<span class="q-type-tag tag-qual">qualitativo</span>':''}</span>
+              ${q.hint?`<span class="q-hint">${q.hint}</span>`:''}
+            </td>
+            <td class="q-answer">${renderAnswer(q)}</td>
+            <td><div class="obs-row"><input class="obs-input" type="text" placeholder="complemento…" oninput="state['${q.n}'].obs=this.value"/></div></td>
+          </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    main.appendChild(div);
+  });
+
+  const res=document.createElement('div');
+  res.className='result-section';
+  res.innerHTML=`
+    <div class="result-title">📊 Perfil Organizacional da Serventia</div>
+    <div class="result-subtitle">
+      O nível de maturidade é calculado pela <strong>pontuação obtida nas questões objetivas</strong>
+      (escalas 1–5 e respostas Sim/Parcial/Não). Questões qualitativas (textos e seleção de perfil)
+      não entram nesse cálculo — elas compõem o relatório narrativo da consultoria.
+    </div>
+    <div class="result-cards">
+      <div class="result-card card-inicial">
+        <div class="cl">Diagnóstico Inicial</div>
+        <div class="cr">0 – 25% dos pontos</div>
+      </div>
+      <div class="result-card card-basico">
+        <div class="cl">Estrutura Básica</div>
+        <div class="cr">26 – 50% dos pontos</div>
+      </div>
+      <div class="result-card card-estruturado">
+        <div class="cl">Estruturado</div>
+        <div class="cr">51 – 70% dos pontos</div>
+      </div>
+      <div class="result-card card-maduro">
+        <div class="cl">Maduro</div>
+        <div class="cr">71 – 88% dos pontos</div>
+      </div>
+      <div class="result-card card-referencia">
+        <div class="cl">Referência</div>
+        <div class="cr">89 – 100% dos pontos</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-action btn-send" onclick="openModal()">✉️ Finalizar e Enviar por E-mail</button>
+      <button class="btn-action btn-print" style="color:#fff" onclick="window.print()">🖨 Imprimir / Salvar PDF</button>
+      <button class="btn-action" onclick="expandAll()">📂 Expandir todos</button>
+      <button class="btn-action" onclick="collapseAll()">📁 Recolher todos</button>
+      <button class="btn-action btn-reset" onclick="resetAll()">🔄 Reiniciar</button>
+    </div>`;
+  main.appendChild(res);
+
+  openBlock('A');
+  updateScore();
+}
+
+function toggleBlock(id){
+  document.getElementById('bbody-'+id)?.classList.toggle('open');
+  document.getElementById('chev-'+id)?.classList.toggle('open');
+  document.getElementById('bdetail-'+id)?.classList.toggle('open');
+}
+function openBlock(id){
+  document.getElementById('bbody-'+id)?.classList.add('open');
+  document.getElementById('chev-'+id)?.classList.add('open');
+  document.getElementById('bdetail-'+id)?.classList.add('open');
+}
+function expandAll(){BLOCKS.forEach(b=>openBlock(b.id));}
+function collapseAll(){BLOCKS.forEach(b=>{
+  document.getElementById('bbody-'+b.id)?.classList.remove('open');
+  document.getElementById('chev-'+b.id)?.classList.remove('open');
+  document.getElementById('bdetail-'+b.id)?.classList.remove('open');
+});}
+
+function resetAll(){
+  if(!confirm('Limpar todas as respostas?')) return;
+  BLOCKS.forEach(b=>b.qs.forEach(q=>{
+    state[q.n]={val:null,obs:''};
+    if(q.type==='multi') multiState[q.n]=[];
+    if(q.type==='scale') for(let i=1;i<=5;i++) document.getElementById(`sc-${q.n}-${i}`)?.setAttribute('class','scale-btn');
+    if(q.type==='snp') ['sim','parc','nao'].forEach(a=>document.getElementById(`btn-${q.n}-${a}`)?.classList.remove(`sel-${a}`));
+    if(q.type==='sn') ['s1','s2'].forEach(a=>document.getElementById(`btn-${q.n}-${a}`)?.classList.remove('sel-s'));
+    if(q.type==='text'){ const ta=document.querySelector(`textarea[oninput*="'${q.n}'"]`); if(ta) ta.value=''; }
+    if(q.type==='multi') document.querySelectorAll(`[data-multi="${q.n}"]`).forEach(b=>b.classList.remove('sel-s'));
+    const obs=document.querySelector(`input[oninput*="state['${q.n}']"]`); if(obs) obs.value='';
+  }));
+  updateScore();
+}
+
+function validateFields(){
+  let ok=true;
+  ['f-nome','f-cartorio','f-telefone','f-email'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el||!el.value.trim()){if(el) el.classList.add('error');ok=false;}
+    else el.classList.remove('error');
+  });
+  if(!ok) alert('Preencha todos os campos obrigatórios de identificação antes de enviar.');
+  return ok;
+}
+function openModal(){if(!validateFields())return;document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+function doSend(){
+  closeModal();
+  const nome=document.getElementById('f-nome').value.trim();
+  const cartorio=document.getElementById('f-cartorio').value.trim();
+  const esp=document.getElementById('f-especialidade').value;
+  const tel=document.getElementById('f-telefone').value.trim();
+  const email=document.getElementById('f-email').value.trim();
+  const colab=document.getElementById('f-colab').value.trim();
+  const { pts, maxPts, pct, respondidos, total } = calcScore();
+  const { label } = getLevel(pct, maxPts);
+  const data=new Date().toLocaleDateString('pt-BR');
+
+  let body='LEVANTAMENTO — CONSULTORIA ORGANIZACIONAL\n';
+  body+='==========================================\n';
+  body+=`Data: ${data}\n`;
+  body+=`Responsável: ${nome}\n`;
+  body+=`Serventia: ${cartorio}\n`;
+  if(esp) body+=`Especialidade: ${esp}\n`;
+  body+=`Telefone: ${tel} | E-mail: ${email}\n`;
+  if(colab) body+=`Colaboradores: ${colab}\n`;
+  body+='------------------------------------------\n';
+  body+=`Pontuação de maturidade: ${pts.toFixed(1)} / ${maxPts} pts (${pct !== null ? pct+'%' : '—'})\n`;
+  body+=`Nível: ${label}\n`;
+  body+=`Itens respondidos: ${respondidos} / ${total}\n\n`;
+
+  BLOCKS.forEach(b=>{
+    body+=`\nBLOCO ${b.id} · ${b.name.toUpperCase()}\n`;
+    body+='-'.repeat(50)+'\n';
+    b.qs.forEach(q=>{
+      let resp='—';
+      if(q.type==='multi') resp=multiState[q.n].length>0?multiState[q.n].join(', '):'—';
+      else if(q.type==='scale') resp=state[q.n].val?`${state[q.n].val}/5`:'—';
+      else if(q.type==='snp'||q.type==='sn') resp=state[q.n].val?state[q.n].val.toUpperCase():'—';
+      else resp=state[q.n].val||'—';
+      body+=`${q.n}: ${q.label.substring(0,70)}${q.label.length>70?'...':''}\n`;
+      body+=`   Resposta: ${resp}\n`;
+      if(state[q.n].obs) body+=`   Obs: ${state[q.n].obs}\n`;
+    });
+  });
+
+  body+='\n==========================================\n';
+  body+='Levantamento gerado — Consultoria Organizacional para Serventias\n';
+
+  const subj=encodeURIComponent(`Levantamento Consultoria Organizacional – ${cartorio}`);
+  window.location.href=`mailto:${DEST}?subject=${subj}&body=${encodeURIComponent(body)}`;
+}
+
+buildUI();
+</script>
+</body>
+</html>
